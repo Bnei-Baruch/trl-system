@@ -1,7 +1,10 @@
 import React, { Component } from 'react';
 import { Segment } from 'semantic-ui-react';
 import './Stream.css'
+import log from "loglevel";
 import {StreamingPlugin} from "../../lib/streaming-plugin";
+import {JanusMqtt} from "../../lib/janus-mqtt";
+import {fetchStrServer} from "../../shared/api";
 
 
 class MqttStream extends Component {
@@ -23,27 +26,61 @@ class MqttStream extends Component {
         talking: null,
     };
 
+    _session = 0;
+    _reconnect_timer = null;
+
     componentWillUnmount() {
         this.exitJanus();
     };
 
     exitJanus = () => {
-        const {janus} = this.props;
-        if(this.state.videostream)
-            janus.detach(this.state.videostream);
-        if(this.state.audiostream)
-            janus.detach(this.state.audiostream);
-        if(this.state.trlstream)
-            janus.detach(this.state.trlstream);
-        this.setState({video_stream: null, audio_stream: null, trlaudio_stream: null});
+        this._session++;
+        clearTimeout(this._reconnect_timer);
+        const {janus, videostream, audiostream, trlstream} = this.state;
+        if(janus) {
+            if(videostream) janus.detach(videostream);
+            if(audiostream) janus.detach(audiostream);
+            if(trlstream) janus.detach(trlstream);
+            // Destroy only our own streaming session, TRL janus is owned by the client
+            if(janus !== this.props.janus) janus.destroy();
+        }
+        this.setState({janus: null, videostream: null, audiostream: null, trlstream: null,
+            video_stream: null, audio_stream: null, trlaudio_stream: null});
     };
 
     initJanus = () => {
-        const {janus} = this.props
-        this.setState({janus});
-        this.initVideoStream(janus);
-        this.initAudioStream(janus);
-        this.initTranslationStream(janus, this.props.trl_stream);
+        const session = ++this._session;
+        const {user, janus: trl_janus} = this.props;
+        fetchStrServer(user).then(data => {
+            if(!data?.server) throw new Error("No server in strdb response");
+            log.info("[stream] Got str server: ", data.server);
+            return this.initStrJanus(data.server, session);
+        }).catch(err => {
+            log.error("[stream] Failed to get str server, fallback to TRL janus: ", err);
+            return trl_janus;
+        }).then(janus => {
+            if(session !== this._session || !janus) {
+                // Room was exited while we were connecting
+                if(janus && janus !== trl_janus) janus.destroy();
+                return;
+            }
+            this.setState({janus});
+            this.initVideoStream(janus);
+            this.initAudioStream(janus);
+            this.initTranslationStream(janus, this.props.trl_stream);
+        });
+    };
+
+    initStrJanus = (srv, session) => {
+        const {user} = this.props;
+        const janus = new JanusMqtt(user, srv);
+        janus.onStatus = (srv, status) => {
+            if(status === "online" || session !== this._session) return;
+            log.warn("[stream] Str janus " + srv + " status: " + status + ", reconnecting...");
+            this.exitJanus();
+            this._reconnect_timer = setTimeout(() => this.initJanus(), 7000);
+        };
+        return janus.init().then(() => janus);
     };
 
     initVideoStream = (janus) => {
@@ -52,7 +89,7 @@ class MqttStream extends Component {
             this.setState({videostream});
             videostream.watch(11).then(stream => {
                 let video = this.refs.remoteVideo;
-                video.srcObject = stream;
+                if(video) video.srcObject = stream;
             })
         })
     };
@@ -64,7 +101,7 @@ class MqttStream extends Component {
             this.setState({audiostream});
             audiostream.watch(audios).then(stream => {
                 let audio = this.refs.remoteAudio;
-                audio.srcObject = stream;
+                if(audio) audio.srcObject = stream;
                 this.setState({audio_stream: stream});
             })
         })
@@ -76,7 +113,7 @@ class MqttStream extends Component {
             this.setState({trlstream});
             trlstream.watch(streamId).then(stream => {
                 let audio = this.refs.trlAudio;
-                audio.srcObject = stream;
+                if(audio) audio.srcObject = stream;
                 this.setState({trlaudio_stream: stream});
             })
         })
@@ -129,7 +166,8 @@ class MqttStream extends Component {
     };
 
     videoMute = (video) => {
-        const {janus} = this.props;
+        const {janus} = this.state;
+        if(!janus) return;
         if(video) {
             this.initVideoStream(janus);
         } else {

@@ -564,7 +564,7 @@ class MqttClient extends Component {
                             <Table.Cell width={8} rowSpan='2'>
                                 <Message color='grey' header='Online Translators:' list={list} />
                                 <Segment.Group>
-                                    <MqttStream ref={stream => {this.stream = stream;}} trl_stream={trl_stream} video={video} janus={janus} />
+                                    <MqttStream ref={stream => {this.stream = stream;}} trl_stream={trl_stream} video={video} janus={janus} user={user} />
                                     <Segment.Group horizontal compact>
                                         <Segment className='stream_langs'>
                                             <Select compact

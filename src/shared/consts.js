@@ -6,6 +6,7 @@ export const SHIDUR_ID = "ce332655-d702-40d0-83eb-a6b950976984";
 export const GEO_IP_INFO = process.env.REACT_APP_GEO_IP_INFO;
 export const JANUS_SRV_TRL = process.env.REACT_APP_JANUS_SRV_TRL;
 export const JANUS_SRV_STR = process.env.REACT_APP_JANUS_SRV_STR;
+export const STRDB_BACKEND = process.env.REACT_APP_STRDB_BACKEND;
 export const STUN_SRV1 = process.env.REACT_APP_STUN_SRV1;
 export const STUN_SRV2 = process.env.REACT_APP_STUN_SRV2;
 export const STUN_SRV_STR = process.env.REACT_APP_STUN_SRV_STR;
