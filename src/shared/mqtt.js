@@ -32,7 +32,7 @@ class MqttMsg {
             clientId: user.id + "-" + randomString(3),
             protocolId: "MQTT",
             protocolVersion: 5,
-            clean: true,
+            clean: false,
             username: user.email,
             password: this.token,
             transformWsUrl: transformUrl,
