@@ -15,7 +15,7 @@ import HomerLimud from "../../components/HomerLimud";
 import {JanusMqtt} from "../../lib/janus-mqtt";
 import {AudiobridgePlugin} from "../../lib/audiobridge-plugin";
 import MerkazStream from "./MerkazStream";
-import version from '../../Version.js';
+import version from '../../version.js';
 
 class MqttMerkaz extends Component {
 
@@ -744,7 +744,7 @@ class MqttMerkaz extends Component {
                                     </Menu>
                                 </div>
                                 {/*<Segment >*/}
-                                    <MerkazStream ref={stream => {this.stream = stream;}} trl_stream={trl_stream} video={video} janus={janus} />
+                                    <MerkazStream ref={stream => {this.stream = stream;}} trl_stream={trl_stream} video={video} janus={janus} user={user} />
                                 {/*</Segment>*/}
                                 <Segment.Group horizontal compact>
                                     <Segment className='stream_langs'>
